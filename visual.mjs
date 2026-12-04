@@ -1,0 +1,172 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SunRaysShader } from './sun-rays.mjs';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { glowTexture } from './world-common.mjs';
+import { createForest } from './forest.mjs';
+import { createCrystals } from './crystals.mjs';
+import { createParticles } from './particles.mjs';
+import { createShattered } from './shattered.mjs';
+import { createLiquid } from './liquid.mjs';
+import { createRibbons } from './ribbons.mjs';
+import { createFracture } from './fracture.mjs';
+import { createRift } from './rift.mjs';
+import { createPetals } from './petals.mjs';
+import { createAuric } from './auric.mjs';
+import { createLattice } from './lattice.mjs';
+import { createHelix } from './helix.mjs';
+import { createCircuit } from './circuit.mjs';
+import { createHalo } from './halo.mjs';
+import { createSanctuary } from './sanctuary.mjs';
+
+export const scenes = [
+  { name: 'Amber Forest', accent: '#f1cf8b', bloom: .48, exposure: 1.12 },
+  { name: 'Obsidian Bloom', accent: '#ff986d', bloom: .55, exposure: 1.15 },
+  { name: 'Stellar Drift', accent: '#a9ccff', bloom: .8, exposure: 1.18 },
+  { name: 'Shattered Orbit', accent: '#d8e1e8', bloom: .55, exposure: 1.05 },
+  { name: 'Mercury Forms', accent: '#f7b9d0', bloom: .5, exposure: 1.12 },
+  { name: 'Ribbon Passage', accent: '#e6d6bd', bloom: .65, exposure: 1.0 },
+  { name: 'Fracture Field', accent: '#e9acc9', bloom: .65, exposure: 1.05 },
+  { name: 'Crystal Rift', accent: '#a8ddfa', bloom: .7, exposure: 1.0 },
+  { name: 'Velvet Petals', accent: '#e6bcab', bloom: .6, exposure: 1.12 },
+  { name: 'Auric Garden', accent: '#edcd86', bloom: .45, exposure: 1.05 },
+  { name: 'Luminous Lattice', accent: '#a4e8ed', bloom: .58, exposure: 1.0 },
+  { name: 'Helix Bloom', accent: '#edb397', bloom: .7, exposure: 1.05 },
+  { name: 'Circuit Tide', accent: '#8ce2dd', bloom: .6, exposure: 1.0 },
+  { name: 'Orbital Halo', accent: '#a4e4e3', bloom: .45, exposure: 1.0 },
+  { name: 'Prism Sanctuary', accent: '#c6c2f5', bloom: .45, exposure: 1.05 }
+];
+
+export function createVisualizer(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const camera = new THREE.PerspectiveCamera(65, 1, .1, 500);
+  const texture = glowTexture();
+  const generator = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const environment = generator.fromScene(room, .04);
+  room.dispose();
+  generator.dispose();
+
+  const worlds = [
+    createForest(texture, environment.texture),
+    createCrystals(texture, environment.texture),
+    createParticles(texture),
+    createShattered(texture, environment.texture),
+    createLiquid(texture, environment.texture),
+    createRibbons(texture, environment.texture),
+    createFracture(texture, environment.texture),
+    createRift(texture, environment.texture),
+    createPetals(texture, environment.texture),
+    createAuric(texture, environment.texture),
+    createLattice(texture, environment.texture),
+    createHelix(texture, environment.texture),
+    createCircuit(texture, environment.texture),
+    createHalo(texture, environment.texture),
+    createSanctuary(texture, environment.texture)
+  ];
+  // Canvas antialiasing does not affect the offscreen scene used by postprocessing.
+  // Keep HDR highlights and multisample that scene before bloom and tone mapping.
+  const gl = renderer.getContext();
+  const colorSamples = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);
+  const depthSamples = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, gl.SAMPLES);
+  const samples = Math.max(0, ...Array.from(colorSamples).filter(count => count <= 4 && depthSamples.includes(count)));
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
+  const composer = new EffectComposer(renderer, target);
+  const renderPass = new RenderPass(worlds[0].scene, camera);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .5, .35, 1.0);
+  composer.addPass(renderPass);
+  const rays = new ShaderPass(SunRaysShader);
+  composer.addPass(rays);
+  composer.addPass(bloom);
+  const projectedSun = new THREE.Vector3();
+  composer.addPass(new OutputPass());
+  let width = 1;
+  let height = 1;
+  let disposed = false;
+
+  function resize(nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight) {
+    width = Math.max(1, nextWidth);
+    height = Math.max(1, nextHeight);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (renderer.getPixelRatio() !== pixelRatio) {
+      renderer.setPixelRatio(pixelRatio);
+      composer.setPixelRatio(pixelRatio);
+    }
+    renderer.setSize(width, height, false);
+    composer.setSize(width, height);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+
+  function render(index, time, signal, calm = false) {
+    if (disposed || renderer.getContext().isContextLost()) return;
+    const world = worlds[index];
+    const activity = calm ? { bass: .25, mid: .2, treble: .2, level: .2, impact: 0 } : signal;
+    world.update(calm ? 8 : time, activity, camera, calm);
+    camera.updateProjectionMatrix();
+    renderPass.scene = world.scene;
+    rays.enabled = Boolean(world.raySource);
+    if (rays.enabled) {
+      camera.updateMatrixWorld();
+      projectedSun.copy(world.raySource).project(camera);
+      rays.uniforms.lightPosition.value.set(projectedSun.x * .5 + .5, projectedSun.y * .5 + .5);
+      rays.uniforms.aspect.value = width / height;
+      rays.uniforms.strength.value = (world.rayStrength ?? .5) * (1 + activity.bass * .2);
+      rays.enabled = projectedSun.z > -1 && projectedSun.z < 1;
+    }
+    bloom.strength = scenes[index].bloom * .9 + activity.impact * .12;
+    renderer.toneMappingExposure = scenes[index].exposure;
+    composer.render();
+  }
+
+  return {
+    resize,
+    render,
+    previews(canvases) {
+      const originalWidth = width;
+      const originalHeight = height;
+      resize(320, 160);
+      canvases.forEach((preview, index) => {
+        render(index, 8, { bass: .3, mid: .2, treble: .25, level: .2, impact: 0 });
+        preview.width = 320;
+        preview.height = 160;
+        preview.getContext('2d').drawImage(canvas, 0, 0, 320, 160);
+      });
+      resize(originalWidth, originalHeight);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      const geometries = new Set();
+      const materials = new Set();
+      for (const world of worlds) {
+        world.scene.traverse(object => {
+          // Instance attributes and shadow targets are not owned by geometry/materials.
+          if (object.isInstancedMesh) object.dispose();
+          if (object.isLight) object.shadow?.dispose();
+          if (object.geometry) geometries.add(object.geometry);
+          if (object.material) {
+            const list = Array.isArray(object.material) ? object.material : [object.material];
+            list.forEach(material => materials.add(material));
+          }
+        });
+      }
+      geometries.forEach(geometry => geometry.dispose());
+      materials.forEach(material => material.dispose());
+      texture.dispose();
+      environment.dispose();
+      bloom.dispose();
+      composer.passes.forEach(pass => { if (pass !== bloom) pass.dispose(); });
+      composer.dispose();
+      renderer.dispose();
+    }
+  };
+}

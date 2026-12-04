@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10110f">
+  <meta name="description" content="Explore audio-reactive 3D worlds with your microphone. Inspired by APEXvj.">
+  <title>VIE VISUALIZER</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <main class="studio">
+    <header class="top">
+      <div class="brand"><span class="mark" aria-hidden="true">◬</span><h1>VIE VISUALIZER</h1></div>
+      <div class="source-status"><i id="status-light"></i><span id="source-label" role="status">Demo mode</span></div>
+    </header>
+    <section class="stage" id="stage" aria-label="3D visualizer" aria-busy="true">
+      <canvas id="visual" aria-hidden="true"></canvas>
+      <div id="transition" aria-hidden="true"></div>
+      <p id="loading" role="status">Opening the worlds…</p>
+      <div class="stage-top">
+        <span class="stage-tag"><i></i> AUDIO REACTIVE</span>
+        <div class="stage-actions">
+          <button id="pause" type="button" aria-pressed="false" title="Pause motion (Space)">Pause</button>
+          <button class="fullscreen" id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)">⛶</button>
+        </div>
+      </div>
+      <div class="stage-bottom">
+        <div><p class="kicker" id="scene-index">WORLD 01 / 15</p><h2 id="scene-title">Amber Forest</h2></div>
+        <div class="signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
+    </section>
+    <div class="console">
+      <section class="scenes" aria-labelledby="scenes-heading">
+        <div class="panel-heading"><h2 id="scenes-heading">Worlds <span class="hint" title="Arrow keys cycle all worlds; 1–9 select the first nine">← → / 1–9</span></h2><button id="auto" class="auto" type="button" aria-pressed="true" title="Change worlds with the music, using varied shot lengths">Auto scenes</button></div>
+        <div class="presets" id="presets"></div>
+      </section>
+      <section class="audio" aria-labelledby="input-heading">
+        <div class="panel-heading"><h2 id="input-heading">Audio input</h2><span class="hint" id="input-label">DEMO SIGNAL</span></div>
+        <div class="bands" aria-hidden="true">
+          <div class="band"><span>BASS</span><div class="meter"><i id="bass"></i></div></div>
+          <div class="band"><span>MID</span><div class="meter"><i id="mid"></i></div></div>
+          <div class="band"><span>TREBLE</span><div class="meter"><i id="treble"></i></div></div>
+        </div>
+        <div class="sensitivity"><label for="sensitivity">Sensitivity</label><input id="sensitivity" type="range" min=".5" max="3" step=".1" value="1"><output id="gain-value" for="sensitivity">1.0×</output></div>
+        <button class="mic" id="mic" type="button" aria-pressed="false"><span class="mic-icon" aria-hidden="true"></span><span id="mic-label">Enable microphone</span></button>
+        <p class="notice" id="notice" role="status" hidden></p>
+      </section>
+    </div>
+    <footer><span>Inspired by APEXvj</span><span>F — Fullscreen <span class="footer-divider">/</span> Space — Pause</span></footer>
+  </main>
+</body>
+</html>

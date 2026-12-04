@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.codex
+.agents
+.env
+.env.*
+.npmrc
+*.log
+.DS_Store
+artifacts
+AGENTS.md

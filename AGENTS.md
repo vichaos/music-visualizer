@@ -1,0 +1,246 @@
+# VIE VISUALIZER — continuity and working instructions
+
+Updated: 2026-12-05 (Asia/Bangkok). Read this file when resuming after context compaction.
+The user's latest direct instructions always take precedence over this handoff.
+
+## User intent
+- Build a web-based, microphone-reactive 3D visualizer inspired by APEXvj.
+- User speaks Thai; communicate in Thai. They want implementation, not repeated permission/design questions.
+- Visual ambition matters: immersive worlds, large foreground forms, deep atmosphere, dramatic cameras, detailed reflective materials, and meaningful audio response.
+- A small object spinning in the middle of an empty frame is not the target.
+- User explicitly requested this AGENTS.md so work can continue when the context window fills.
+- Do not claim exact APEXvj fidelity or that a video was watched unless actually inspected.
+- Preserve pause, reduced motion, microphone lifecycle, responsive controls and fullscreen fallback.
+- Do not commit, publish, deploy, or send messages unless authorized. The user supplied
+  https://github.com/vichaos/music-visualizer for this project after discussing GitHub Pages.
+- Do not spawn subagents unless the user or a separately applicable instruction explicitly authorizes them.
+
+## References actually inspected
+1. https://www.youtube.com/watch?v=c9yhuvUFXA8
+   APEXvj 2.0 — Subsquare - Broken (feat. Jane Dawn).
+2. https://www.youtube.com/watch?v=L4QcbL59p0U
+   Hypocrisy - Roswell 47 Live by apexvj.com, duration 5:46.
+   On 2026-12-05, sampled frames across the full timeline and examined selected movements frame by frame through YouTube.
+   These are example timestamps, not exact scene boundaries; the video frequently cuts between recurring scenes:
+   - 0:40: black reflective sphere cores with dense triangular fragments; strong near/far scale.
+   - 1:50 and 4:20: enormous curved mushroom forest, patterned reflective caps/stems, fog layers, shafts of light, camera tilting upward.
+   - 1:30 and 3:20: faceted metallic ground with glowing seams and fragments lifting from it. Ground is a complete world.
+   - 1:40 and 5:10: bright freely turning particle heads; old paths disperse into dust and fade. No permanent closed looping track.
+     At 100, 100.25, 101 and 102 seconds, the head changes direction substantially and old trails persist separately.
+   - 2:30: jagged dark structures surround the camera; intense blue/orange light through openings.
+   - 2:40: giant curved ribbons/tubes plus many spheres at multiple depths. Strong camera travel and roll.
+   - 3:00: elongated petal/blade-like soft forms overlapping in fog.
+   - 3:10 and 5:00: many reflective liquid-like bodies above a rippled reflective plane.
+   - 4:10 and 5:20: sparse tapered ribbon variations stretching into fog.
+   Video camera and lighting change significantly, including close fly-bys and fast cuts.
+   Observations above are visual; do not claim a precise BPM or audio synchronization measurement.
+
+## Architecture
+- Vite 6.4.1, Three.js 0.180.0, native ES modules; no framework/backend.
+- npm start / npm run dev: http://127.0.0.1:8000/ (strict port).
+- npm run build builds dist/. npm run preview defaults to port 8000.
+- app.mjs: UI, keyboard, timing, signal smoothing, scene changes, fullscreen.
+- audio.mjs: Web Audio FFT, bass/mid/treble, microphone error/disconnection lifecycle, demo signal.
+- visual.mjs: world registry, renderer, environment, postprocessing, thumbnails and disposal.
+- Each world exposes { scene, update(time, signal, camera, calm) }.
+- signal = { bass, mid, treble, level, impact }; impact is an onset envelope.
+- world-common.mjs: seeded RNG, glow texture/sprites, dust, beat envelope.
+- Scene modules: forest.mjs, crystals.mjs, particles.mjs, shattered.mjs, liquid.mjs, ribbons.mjs, fracture.mjs, rift.mjs, petals.mjs.
+- particle-motion.mjs: stateful head/trail/dust simulation; npm test runs five particle checks plus six world checks.
+- sun-rays.mjs: emitter-masked screen-space light shafts, enabled for worlds with raySource.
+- index.html / style.css: controls, responsive layout, fullscreen fallback.
+- Key bindings support 1–9, ArrowLeft/ArrowRight (all 15 worlds), F, Space, Escape.
+- Fullscreen fallback is required: IAB may reject the native Fullscreen API.
+- Keep GPU work bounded, reuse geometry/materials, avoid frame-time allocations.
+
+## Important time/state constraints
+- Latest user timing preference (2026-12-05): Auto scenes hold each world for 20–30 seconds,
+  then wait up to 3 more seconds for a bass onset. Strong onsets cut immediately; other transitions
+  retain the .55-second fade. app.mjs shotLength is [30,23,25,20,28,25,23,20,30,30,28,30,25,30,28],
+  with a 25-second fallback. This supersedes the historical 8–12-second durations recorded below.
+- render() also runs during thumbnails, resize and scene selection while paused.
+- Reduced motion uses fixed time 8 and a constant signal; simulations must stay visually frozen.
+- Never advance a simulation merely because update was called with the same time.
+- Use a bounded time delta to avoid exploding after a scene has been inactive.
+- Simulation should prewarm for a representative thumbnail and first appearance.
+- Share the same simulated head path between bright filaments and emitted dust.
+- Geometry attribute changes must set needsUpdate. New GPU resources must be disposed.
+
+## Baseline before the current upgrade
+- Six worlds: Amber Forest, Obsidian Bloom, Stellar Drift, Shattered Orbit, Mercury Forms, Ribbon Passage.
+- Stellar Drift previously used shader-generated closed paths with smooth vector noise, 28,000 points and 1,620 trail points.
+  That implementation was tested at approximately 60 FPS, but still moved entire curves rather than preserving emitted particle history.
+- Auto scenes used a 28–32-second sequential cycle and 1.2-second fade through black.
+- All six scenes previously rendered; 390px mobile layout was checked.
+- Audio had oscillator-fixture tests for 85 Hz bass, 5 kHz treble, denial and disconnection.
+- The user's physical microphone has NOT been tested.
+- Previous pause draw-call check found zero draws over 40 frames. Screenshot byte inequality is not a reliable pause test.
+- Temporary browser fixtures were cleared afterward.
+- Earlier builds passed; run a NEW build after current edits.
+
+## Current upgrade — completed implementation pass
+The nine-world upgrade was implemented and verified on 2026-12-05.
+The next conversation should start from this version and the user's visual feedback, not rebuild it.
+
+- [x] Stellar Drift now uses three independently steered heads, 120 stored samples per head, and 22,000 aging dust particles.
+      particle-motion.mjs runs a seeded 90 Hz simulation, prewarms four seconds, keeps old emission positions,
+      clamps inactive gaps, and maintains a separate frozen snapshot for reduced motion.
+- [x] Amber Forest: larger/taller mushrooms, near-camera layers, patterned metallic stems/caps, moving views,
+      directional shadows, greater depth and stronger light.
+- [x] Shattered Orbit: five cores, stronger shell expansion, 300 surrounding fragments and close camera views.
+- [x] Mercury Forms: 34 deforming bodies spread in depth, approximate mirrored bodies below a rippled floor,
+      forward motion, camera roll, changing fog colors.
+- [x] Ribbon Passage: eight curved strips, 45 spheres, depth, fly-through motion and camera roll.
+- [x] Fracture Field added in fracture.mjs: irregular faceted ground, seams, 420 rising fragments.
+- [x] Crystal Rift added in rift.mjs: 260 angular wall chunks, a curved open corridor, opposing cold/warm light.
+- [x] Velvet Petals added in petals.mjs: seven large deforming surfaces with recomputed shader normals.
+- [x] Nine worlds registered in visual.mjs; UI hints/counts and keys 1–9 match.
+- [x] Auto scenes now follows [0,3,2,7,5,4,6,8,1], with 8–12-second minimum shots plus up to three seconds waiting
+      for an onset; stronger onsets cut directly, other changes fade for .55 seconds.
+      This is onset/energy-aware editing, NOT BPM or phrase detection.
+- [x] Light shafts are available per world through optional raySource/rayStrength.
+      sun-rays.mjs uses 64 jittered samples masked around the emitter to avoid repeated specular-highlight ghosts.
+- [x] Tests, production build, all-world browser review, pause, reduced motion, mobile and production preview checked.
+- [x] This handoff updated.
+
+### Latest verification evidence
+- npm test: 5/5 passing in tests/particle-motion.test.mjs.
+  Covers frozen time, preserved emission history, 30/60 FPS determinism, audio-increased travel,
+  finite/bounded long-running positions and inactive-gap clamping.
+- Separate Node check: reduced-motion world snapshot remains unchanged and is restored after live simulation.
+- npm run build: successful; 32 modules transformed.
+- All nine worlds rendered and shaders compiled without console warnings/errors.
+- Approximately 60 FPS sampled for all nine worlds with a 1280×720 desktop viewport and one active rendering tab.
+  An earlier dual-tab measurement briefly returned 50 FPS; do not imply a universal performance guarantee.
+- Final Stellar Drift, Fracture Field and Crystal Rift revisions also checked in the built production app, ~60 FPS.
+- Pause: zero WebGL draw calls across 60 animation frames, after observing active rendering first.
+- Reduced-motion browser emulation: media query true, Auto scenes false, no console errors.
+- Mobile 390×844: document width and scroll width both 390; canvas client width 364; nine preset controls present.
+- Auto scenes wrap verified from Obsidian Bloom to Amber Forest.
+- Fullscreen/exit path exercised. Browser may use native fullscreen or the CSS fallback depending on host.
+- Temporary draw hooks, media emulation and viewport overrides were cleared; test tab closed.
+- Main dev tab left running Stellar Drift with manual scene selection (Auto scenes off).
+- Microphone implementation was preserved. Physical microphone testing is still outstanding;
+  previous synthetic audio tests are recorded in the baseline section.
+
+### Fidelity limits / useful next refinements
+- This is an original procedural interpretation, not the original APEXvj engine/assets.
+- Reflection lighting currently uses Three.js RoomEnvironment; Mercury's floor mirrors are approximations,
+  not a full planar reflection render or fluid simulation.
+- Light shafts use screen-space samples, not full volumetric lighting.
+- Exact reference color grading, surface patterns and shot choreography can still be refined from user feedback.
+- Do not silently turn these refinements into a new rewrite or claim pixel-identical fidelity.
+
+## Validation and continuity
+- Read current files before assuming the checklist matches disk.
+- Browser work uses the CUA browser tools; reuse a valid tab or reacquire if stale.
+- Do not preserve tool session/tab IDs here: they expire.
+- Test synthetic audio using fixtures only in a temporary local tab; reload to clean up.
+- Use focused checks for particle history/aging/bounded positions and frozen-time behavior.
+- Verify actual screenshots, shader console errors, and representative frame pacing; build alone cannot validate WebGL shaders.
+- Target smooth desktop rendering around 60 FPS, but report only measurements actually taken.
+- On read-only filesystem sessions, request the required tool escalation for edits/builds; do not bypass the sandbox.
+- End with a concise Thai summary of actual changes, checks and material unfinished work.
+
+## Latest follow-up — Full HD, VIE branding, Docker and GitHub Pages
+- User requested clearer graphics for a 1080p TV, the name VIE VISUALIZER, and Docker support.
+  They then supplied https://github.com/vichaos/music-visualizer for GitHub Pages hosting.
+- index.html title/heading and npm package metadata now use VIE VISUALIZER / vie-visualizer.
+- visual.mjs uses a HalfFloat HDR composer target with up to 4 MSAA samples, selecting a count
+  supported by both RGBA16F color and DEPTH_COMPONENT24. Canvas-only AA previously did not
+  apply to the offscreen scene. Composer owns/disposes both targets.
+- Pixel density follows the active display up to DPR 2. app.mjs checks for DPR changes in the
+  existing animation loop, including while paused. Browser emulation reproduced changed DPR
+  without resize or resolution media-query events, so a query-only listener was insufficient.
+- Bloom radius .35, threshold 1.0, per-world strength multiplied by .9; retains glow while
+  reducing washout. Existing 20–30-second Auto timing and .55-second transitions preserved.
+- Browser verification: all 15 worlds measured ~59.99–60.02 FPS at native 1920×1080/DPR 1
+  in this environment, with the other rendering tab paused. Not a physical-TV performance claim.
+- GPU instrumentation confirmed 4-sample HDR color/depth targets (previously no multisampled
+  offscreen allocation). No shader warnings/errors. DPR 2→1 at unchanged CSS size resizes
+  correctly while paused. Mobile width and scroll width both 390; all 15 presets present.
+- Dockerfile: Node 24 Alpine build stage, official Nginx stable-alpine runtime, nonroot nginx
+  user, port 8080, health check. nginx.conf uses /tmp for PID and all temp directories.
+  compose.yaml binds 127.0.0.1:8080; docker compose up --build -d starts it.
+- Lockfile tarballs now use registry.npmjs.org with versions/integrities unchanged, so Docker
+  and GitHub Actions do not require the original registry. .npmrc is excluded from build/git.
+- Clean Docker build succeeded; running container reported Healthy. Nginx config validated.
+  HTTP root 200/no-cache; hashed JS/CSS 200 with gzip and immutable caching; missing assets,
+  package.json and .env return 404. Browser loaded production UI, 15 presets and microphone API
+  on secure localhost without errors. No physical microphone test was performed.
+- npm test: 11/11. Production build: 38 modules. npm ci reports one existing high-severity
+  dependency advisory; it has not been triaged or upgraded in this graphics/container work.
+- .github/workflows/pages.yml tests/builds with --base=./ and deploys dist on main pushes or
+  manual runs. Target Pages URL: https://vichaos.github.io/music-visualizer/.
+  Verify the latest Actions run and live URL before reporting a successful deployment.
+- README.md documents Docker, local development, Pages, TV fullscreen and microphone HTTPS.
+- Local proof images are under artifacts/ (git/docker ignored): helix-1080p-before.jpg,
+  helix-1080p-after.jpg and vie-visualizer-docker.jpg.
+
+## Rabbit Hole reference expansion — completed implementation pass
+Latest user request: inspect https://www.youtube.com/watch?v=krOU-SFRxS8 in detail and add its scenes.
+Reference: “Rabbit Hole (beatless intro & stripped out edit) - Yokoo feat. seabourne. APEXVJ VIZ.”, 5:34.
+Inspected sampled frames across 0:00–5:31, with denser 5/10-second comparisons around distinct motifs.
+This is an iPhone recording of a screen: framing, blur and clipped highlights limit exact material/color inference.
+Observations (example times, not exact boundaries):
+- 0:00, 0:03, 0:10, 2:00: dense gold/green faceted terrain, sapphire gems, a large reflective rounded core.
+- 0:20, 0:33, 0:43, 0:53, 3:20, 3:30: luminous tiled sheets/arrays and a tiled sphere; large foreground passes.
+- 1:40, 1:45, 1:50: curling branching filaments with moving bright segments; dramatic near/far composition.
+- 2:13, 2:23, 4:04, 4:14, 4:27: cyan/coral shard field, wire outlines and dense hexagonal columns rising as terrain.
+- 2:47, 3:07: broad concentric rings surrounding a dark core; tilted views, cool halo, depth between layers.
+- 4:37, 5:01, 5:31: crystal center, polygonal luminous frames, petal/satellite forms over a faceted environment.
+- 5:11, 5:16, 5:21: honeycomb surfaces and raised cells in close-up.
+Implemented Auric Garden, Luminous Lattice, Helix Bloom, Circuit Tide, Orbital Halo,
+Prism Sanctuary as worlds 10–15, preserving the existing nine. Arrow-key cycling and Auto scenes
+include all 15. This is a completed implementation pass; continue from user feedback, do not restart it.
+
+### New scene implementation
+- auric.mjs: 3,600 instanced gold faceted forms, 160 blue gems, three patterned reflective cores,
+  GPU terrain waves and a moving camera.
+- lattice.mjs: five deformed tiled sheets and four tiled spheres; traveling emissive sweeps.
+- helix.mjs: 18 tapered curling tubes, independent 3D directions/curl planes, changing bends,
+  moving bright segments, close foreground passes. Replaced the initial cylindrical basket arrangement.
+- circuit.mjs: 2,816 hexagonal columns with glowing top outlines, shared height waves and 240 coral shards.
+- halo.mjs: seven broad rings, luminous edges, a dark core and 32 satellites; independent ring motion.
+  Reduced point light, bloom and shafts to retain the dark core and surface detail.
+- sanctuary.mjs: faceted terrain, crystal core, three hexagonal gates and 12 five-petal forms.
+  Includes directional shadows and darker terrain; reduced light intensity to avoid blown-out close-ups.
+- visual.mjs registers all scenes and cleans up instance buffers and light shadow targets in dispose().
+- app.mjs Auto order is [0,9,10,3,11,2,7,12,5,13,4,6,14,8,1]. Rapid arrow presses advance from
+  transition.next when a transition is pending. UI count and keyboard hint updated in index.html.
+- tests/reference-worlds.test.mjs checks actual Three scene objects, finite camera/object/instance
+  transforms through time 3600, frozen-time determinism, finite geometry and stable resources.
+
+### Verification of this expansion (2026-12-05)
+- Fresh npm test after the final cleanup change: 11/11 pass.
+- Fresh npm run build after the final cleanup change: pass, 38 modules transformed.
+- All six new worlds visually inspected paused and moving, and shaders compiled without warnings/errors.
+- Six worlds measured at approximately 59.97–60.03 FPS in one active rendering tab, 1280×900 viewport.
+  Final Sanctuary lighting/shadows separately rechecked at ~60 FPS. These are local measurements,
+  not a guarantee for every GPU, display resolution or fullscreen mode.
+- Production preview rendered all six new worlds without warnings/errors before the final two-line
+  resource cleanup change; final cleanup was browser-tested in dev and the final build passed.
+- GPU fixture: rendering each new world at time 8 with quiet vs loud synthetic signals changed pixels.
+  With calm=true, quiet/loud produced identical pixel hashes in all six worlds.
+- Reduced-motion browser test: media query true, Auto scenes false; Helix's rendered central 64×64
+  sample had one identical nonblack pixel hash across 60 frames.
+- Pause: 15,000 observed drawElements calls across 120 active Sanctuary frames; zero across 60 paused frames.
+- Keyboard wrap 15→1→15 verified. Five immediate ArrowRight events from world 1 reached world 6,
+  confirming pending transitions do not lose presses.
+- Auto scenes verified under a temporary accelerated browser clock: all 15 reached in configured order,
+  then wrapped from Obsidian Bloom back to Amber Forest.
+- Mobile 390×844: document width/scroll width both 390, canvas width 364, all 15 presets present.
+- Read-only independent code review found no critical/important issue. Minor GPU cleanup gap fixed
+  after checking Three r180 source. A temporary create/render-all/dispose fixture reduced tracked live
+  buffers from 387 to 1 and tolerated repeated dispose(); the remaining buffer was not attributed.
+  Do not claim a complete zero-allocation/leak audit; normal app creates one renderer per page.
+- Temporary clock, draw hooks, media and viewport emulation were cleared; fixture renderer disposed.
+  Main dev tab left running Helix Bloom, Auto scenes off. Temporary production browser tab closed.
+- Physical microphone remains untested. Existing microphone input code was unchanged; new scene
+  audio response was checked with synthetic band signals, not a real microphone.
+
+### Remaining fidelity limits
+- These six scenes are original procedural interpretations of the observed motifs, not copied APEXvj assets.
+- Reference screen recording limits exact color/material assessment. No exact BPM/audio analysis was done.
+- Future visual refinement can focus on material patterns, more varied shot choreography and Sanctuary
+  terrain detail based on user feedback. Existing reflection and screen-space light-shaft limits still apply.
