@@ -7,6 +7,7 @@ import { SunRaysShader } from './sun-rays.mjs';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { glowTexture } from './world-common.mjs';
+import { getRenderSize } from './render-size.mjs';
 import { createForest } from './forest.mjs';
 import { createCrystals } from './crystals.mjs';
 import { createParticles } from './particles.mjs';
@@ -43,7 +44,8 @@ export const scenes = [
 
 export function createVisualizer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Size the drawing buffer explicitly; CSS fills the display independently.
+  // Renderer and composer keep pixelRatio=1 so DPR cannot multiply the budget.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -90,18 +92,21 @@ export function createVisualizer(canvas) {
   composer.addPass(new OutputPass());
   let width = 1;
   let height = 1;
+  let quality = '1080p';
+  let renderWidth = 0;
+  let renderHeight = 0;
   let disposed = false;
 
   function resize(nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight) {
     width = Math.max(1, nextWidth);
     height = Math.max(1, nextHeight);
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    if (renderer.getPixelRatio() !== pixelRatio) {
-      renderer.setPixelRatio(pixelRatio);
-      composer.setPixelRatio(pixelRatio);
+    const size = getRenderSize(width, height, window.devicePixelRatio, quality);
+    if (size.width !== renderWidth || size.height !== renderHeight) {
+      renderWidth = size.width;
+      renderHeight = size.height;
+      renderer.setSize(renderWidth, renderHeight, false);
+      composer.setSize(renderWidth, renderHeight);
     }
-    renderer.setSize(width, height, false);
-    composer.setSize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
@@ -110,7 +115,7 @@ export function createVisualizer(canvas) {
     if (disposed || renderer.getContext().isContextLost()) return;
     const world = worlds[index];
     const activity = calm ? { bass: .25, mid: .2, treble: .2, level: .2, impact: 0 } : signal;
-    world.update(calm ? 8 : time, activity, camera, calm);
+    world.update(calm ? 8 : time, activity, camera, calm, renderHeight / height);
     camera.updateProjectionMatrix();
     renderPass.scene = world.scene;
     rays.enabled = Boolean(world.raySource);
@@ -130,6 +135,7 @@ export function createVisualizer(canvas) {
   return {
     resize,
     render,
+    setQuality(value) { quality = value; },
     previews(canvases) {
       const originalWidth = width;
       const originalHeight = height;

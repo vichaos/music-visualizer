@@ -42,7 +42,7 @@ export function createParticles(texture) {
         vec3 p = position + velocity * age + drift * spread;
         vec4 view = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * view;
-        gl_PointSize = clamp((30. + seed * 24. + uTreble * 6.) * uPixelRatio / max(1., -view.z), .7, 5.);
+        gl_PointSize = clamp((30. + seed * 24. + uTreble * 6.) / max(1., -view.z), .7, 5.) * uPixelRatio;
         vec3 rose = vec3(1., .38, .45);
         vec3 ice = vec3(.5, .72, 1.);
         vColor = mix(rose, ice, step(1.5, branch)) * (3.1 + uImpact);
@@ -69,7 +69,7 @@ export function createParticles(texture) {
       void main() {
         vec4 view = modelViewMatrix * vec4(position, 1.);
         gl_Position = projectionMatrix * view;
-        gl_PointSize = clamp((80. - tail * 40.) * uPixelRatio / max(1., -view.z), 1.5, 7.);
+        gl_PointSize = clamp((80. - tail * 40.) / max(1., -view.z), 1.5, 7.) * uPixelRatio;
         vColor = vec3(3., 2.85, 2.7);
         vAlpha = pow(1. - tail, 2.5) * .95;
       }
@@ -93,7 +93,7 @@ export function createParticles(texture) {
   }
   return {
     scene,
-    update(time, signal, camera, calm = false) {
+    update(time, signal, camera, calm = false, pixelRatio = 1) {
       const delta = previousTime === undefined ? 0 : Math.max(0, Math.min(.06, time - previousTime));
       previousTime = time;
       if (calm !== showingStill) { showingStill = calm; bind(calm ? still : motion); }
@@ -105,7 +105,7 @@ export function createParticles(texture) {
       uniforms.uTime.value = (calm ? still : motion).time;
       uniforms.uTreble.value = signal.treble;
       uniforms.uImpact.value = signal.impact;
-      uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.5);
+      uniforms.uPixelRatio.value = pixelRatio;
       stars.rotation.y = time * .008;
       camera.position.set(Math.sin(time * .08) * 3, 1 + Math.sin(time * .11), 23 + Math.sin(time * .16) * 3);
       camera.lookAt(0, 0, 0);

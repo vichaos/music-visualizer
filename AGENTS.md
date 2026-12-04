@@ -42,7 +42,8 @@ The user's latest direct instructions always take precedence over this handoff.
 - app.mjs: UI, keyboard, timing, signal smoothing, scene changes, fullscreen.
 - audio.mjs: Web Audio FFT, bass/mid/treble, microphone error/disconnection lifecycle, demo signal.
 - visual.mjs: world registry, renderer, environment, postprocessing, thumbnails and disposal.
-- Each world exposes { scene, update(time, signal, camera, calm) }.
+- Each world exposes { scene, update(time, signal, camera, calm, pixelRatio) }.
+  The optional pixelRatio is actual buffer pixels per CSS pixel; Stellar Drift uses it for point sizes.
 - signal = { bass, mid, treble, level, impact }; impact is an onset envelope.
 - world-common.mjs: seeded RNG, glow texture/sprites, dust, beat envelope.
 - Scene modules: forest.mjs, crystals.mjs, particles.mjs, shattered.mjs, liquid.mjs, ribbons.mjs, fracture.mjs, rift.mjs, petals.mjs.
@@ -244,3 +245,41 @@ include all 15. This is a completed implementation pass; continue from user feed
 - Reference screen recording limits exact color/material assessment. No exact BPM/audio analysis was done.
 - Future visual refinement can focus on material patterns, more varied shot choreography and Sanctuary
   terrain detail based on user feedback. Existing reflection and screen-space light-shaft limits still apply.
+
+## Fullscreen performance follow-up — 2026-12-05
+- User reported fullscreen stutter and asked whether to reduce to 720p.
+- Reproduced the resolution bottleneck in Amber Forest: 1920×1080 CSS at DPR 2 previously
+  allocated a 3840×2160 buffer and measured ~25.2 FPS. At the same CSS size with a 1920×1080
+  buffer, ~60 FPS. Native 1280×720 CSS at DPR 2 previously used 2560×1440 and measured ~54 FPS.
+  These are local browser samples, not measurements on the user's TV.
+- `render-size.mjs` now caps total rendering pixels at 1920×1080 by default, with an optional
+  1280×720 budget. Both preserve aspect ratio and use up to DPR 2 for smaller views. Non-16:9
+  views use the same pixel area, not fixed dimensions. This supersedes unbounded DPR-2 rendering.
+- `visual.mjs` sizes canvas and composer explicitly in pixels, with both pixel ratios fixed at 1.
+  CSS still fills the stage; the camera uses CSS aspect. Unchanged buffer dimensions avoid reallocation.
+  HDR, up to 4× MSAA, bloom, shafts, shadows and all scene geometry are retained.
+- A 1080p/720p select beside Pause is available in fullscreen. It persists via the guarded
+  `vie-visualizer-quality` localStorage key and redraws immediately even when paused.
+  The existing animation-loop DPR check still handles display changes without resize events.
+- New regression checks cover Retina/4K budgets, 720p, small views, portrait/ultrawide aspect and
+  collapsed dimensions. A particle check also verifies buffer-scale uniforms and frozen emission history.
+- Browser checks: 1920×1080 CSS/DPR 2 now uses exactly 1920×1080 at 1080p, 1280×720 at 720p.
+  Amber Forest, Helix Bloom, Circuit Tide, Prism Sanctuary and Stellar Drift sampled ~60 FPS at
+  1080p, no >25ms frames in the 120-frame samples. Amber Forest also sampled ~60 FPS at 720p.
+  GPU hooks confirmed 4-sample HDR/depth targets at the chosen sizes; no GL or console errors.
+- Pause produced zero drawElements calls across 60 RAF frames; changing quality kept Pause active.
+  Reduced motion produced one identical nonblack center-pixel hash across 60 frames with Auto off.
+  720p persisted after reload. Mobile 390×844 had width/scrollWidth 390 and 15 presets; controls fit.
+  DPR 2→1 at unchanged CSS size resized the buffer while paused. Dev fullscreen entry/exit used
+  the CSS fallback in IAB; native fullscreen was not independently verified.
+- Production preview also rendered 1080p and 720p fullscreen buffers at DPR 2, ~60 FPS in
+  Amber Forest, with no console warnings/errors. Temporary dev/production test tabs were closed.
+- Temporary GPU hooks were removed by reload, and viewport/reduced-motion emulation was cleared.
+  Proof screenshot: `artifacts/fullscreen-1080p-bounded.jpg` (ignored by Git).
+- Physical microphone and TV remain untested. Do not claim universal 60 FPS.
+- Code review identified particle sizes still tied to display DPR. Stellar Drift now receives the
+  actual buffer/CSS ratio from the renderer, scaling point sizes after clamping so 720p does not
+  inflate the apparent trail thickness. Other worlds ignore the optional fifth update argument.
+- Final verification after that follow-up: 17/17 tests pass, production build passes (39 modules),
+  final production Stellar Drift rendered in both quality modes without shader/console errors and
+  sampled ~60 FPS at 1080p fullscreen. Follow-up review found no outstanding issue.

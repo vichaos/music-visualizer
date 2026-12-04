@@ -59,6 +59,8 @@ Project site: https://vichaos.github.io/music-visualizer/
 ## Controls and a 1080p TV
 
 - **F** or the fullscreen button: fill the display; controls fade when idle.
+- **1080p / 720p** beside Pause: choose sharper detail or smoother motion. The
+  choice is saved in this browser and is also available in fullscreen.
 - **Space**: pause/resume. **← / →**: cycle all worlds. **1–9**: select the first nine.
 - **Auto scenes**: each world stays for 20–30 seconds, then waits up to 3 seconds
   for a bass onset. Strong onsets cut directly; other transitions fade for 0.55 seconds.
@@ -66,8 +68,13 @@ Project site: https://vichaos.github.io/music-visualizer/
 - **Enable microphone**: use live sound instead of the demo signal.
 
 For a Full HD TV connected to this computer, set its display output to 1920×1080,
-move the browser onto that display, and enter fullscreen. Rendering follows the
-display's pixel density (up to 2×), with up to 4× multisample anti-aliasing where the
-GPU supports it. Performance depends on the computer and browser doing the rendering.
+move the browser onto that display, and enter fullscreen. The default 1080p mode
+limits rendering to about 2.07 million pixels, including on Retina/4K screens.
+If motion stutters, select 720p (about 0.92 million pixels, 56% fewer). The picture
+still fills the screen; controls stay sharp at the display's native resolution.
+Both modes preserve aspect ratio, use the display density up to 2× for smaller
+views, and retain HDR, bloom and up to 4× multisample anti-aliasing where supported.
+Non-16:9 views use the same pixel budget rather than stretching the picture.
+Performance depends on the computer and browser doing the rendering.
 
 Inspired by APEXvj; the procedural scenes and implementation are original.

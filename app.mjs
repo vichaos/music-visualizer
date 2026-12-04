@@ -7,6 +7,7 @@ const canvas = byId('visual');
 const microphone = byId('mic');
 const fullscreen = byId('fullscreen');
 const pause = byId('pause');
+const quality = byId('quality');
 const auto = byId('auto');
 const notice = byId('notice');
 const loading = byId('loading');
@@ -33,6 +34,18 @@ let automatic = !reducedMotion.matches;
 let gain = 1;
 let pixelDensity = window.devicePixelRatio || 1;
 let idleTimer;
+
+try {
+  const savedQuality = localStorage.getItem('vie-visualizer-quality');
+  if (savedQuality === '720p' || savedQuality === '1080p') quality.value = savedQuality;
+} catch { /* Storage may be unavailable in private or embedded browsers. */ }
+
+quality.addEventListener('change', () => {
+  if (!renderer) return;
+  renderer.setQuality(quality.value);
+  resizeVisuals();
+  try { localStorage.setItem('vie-visualizer-quality', quality.value); } catch { /* Optional preference. */ }
+});
 
 function showNotice(message = '') {
   notice.hidden = !message;
@@ -278,6 +291,7 @@ async function start() {
     const module = await import('./visual.mjs');
     scenes = module.scenes;
     renderer = module.createVisualizer(canvas);
+    renderer.setQuality(quality.value);
     scenes.forEach((scene, index) => {
       const button = document.createElement('button');
       button.className = 'preset';
@@ -299,6 +313,7 @@ async function start() {
     renderer.render(0, elapsed, { ...demoSignal(elapsed), impact: 0 }, reducedMotion.matches);
     new ResizeObserver(resizeVisuals).observe(stage);
     loading.hidden = true;
+    quality.disabled = false;
     stage.setAttribute('aria-busy', 'false');
     updateSceneLabels();
     requestAnimationFrame(frame);
