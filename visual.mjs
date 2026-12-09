@@ -5,6 +5,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunRaysShader } from './sun-rays.mjs';
 import { BilateralShader } from './bilateral.mjs';
+import { ColorThemeShader } from './color-theme.mjs';
+import { createAudioTheme } from './audio-theme.mjs';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { glowTexture } from './world-common.mjs';
@@ -109,6 +111,11 @@ export function createVisualizer(canvas) {
   const bilateral = new ShaderPass(BilateralShader);
   composer.addPass(bilateral);
   composer.addPass(bloom);
+  const colorTheme = new ShaderPass(ColorThemeShader);
+  composer.addPass(colorTheme);
+  const theme = createAudioTheme();
+  const baseHues = scenes.map(scene => new THREE.Color(scene.accent).getHSL({}).h);
+  let previewing = false;
   const projectedSun = new THREE.Vector3();
   composer.addPass(new OutputPass());
   let width = 1;
@@ -150,6 +157,11 @@ export function createVisualizer(canvas) {
       rays.enabled = projectedSun.z > -1 && projectedSun.z < 1;
     }
     bloom.strength = scenes[index].bloom * .9 + activity.impact * .12;
+    const palette = theme.update(time, activity, calm || previewing);
+    colorTheme.enabled = palette.mix > .0001;
+    colorTheme.uniforms.hue.value = palette.hue - baseHues[index];
+    colorTheme.uniforms.saturation.value = palette.saturation;
+    colorTheme.uniforms.amount.value = palette.mix;
     renderer.toneMappingExposure = scenes[index].exposure;
     composer.render();
   }
@@ -162,12 +174,14 @@ export function createVisualizer(canvas) {
       const originalWidth = width;
       const originalHeight = height;
       resize(320, 160);
+      previewing = true;
       canvases.forEach((preview, index) => {
         render(index, 8, { bass: .3, mid: .2, treble: .25, level: .2, impact: 0 });
         preview.width = 320;
         preview.height = 160;
         preview.getContext('2d').drawImage(canvas, 0, 0, 320, 160);
       });
+      previewing = false;
       resize(originalWidth, originalHeight);
     },
     dispose() {

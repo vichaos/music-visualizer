@@ -371,3 +371,36 @@ include all 15. This is a completed implementation pass; continue from user feed
 - Implementation was completed against base d7733c6. On 2026-12-09 the user explicitly
   authorized committing and pushing this full 21-world expansion to GitHub, targeting main.
   Verify the matching Pages Actions run and live site before claiming deployment success.
+
+## Automatic audio color themes — completed 2026-12-09
+- User requested changing colors within every scene according to the sound, instead of a
+  fixed palette. Implemented in `audio-theme.mjs`, `color-theme.mjs` and `visual.mjs`.
+- Controller averages bass/mid/treble/level over 1.8 seconds, selects warm/cool/melodic/quiet/
+  balanced palette families, and cycles three variants per family. First selection starts
+  after .8 seconds of audible input. Subsequent selections hold 12 seconds, then wait for
+  impact > .18, with a 16-second timeout. Color easing has a 2.8-second time constant.
+  This follows spectral balance and level; it does not classify genre, mood or BPM.
+- One HDR color-grading ShaderPass after bloom and before OutputPass rotates the existing
+  color relationships relative to each scene accent. Preserves neutral black/gray/white and
+  HDR peak values; existing geometry, lighting and reflective detail remain intact.
+- Silent input holds the added theme. Same-time redraws do not advance it. Reduced motion
+  and preset thumbnails bypass grading without touching the live palette history. Inactive
+  deltas are clamped. New pass uses existing composer disposal, no additional render targets.
+- Fresh verification: 29/29 tests pass (six theme tests); production build with relative
+  base succeeds, 48 modules. Diff whitespace check passes. Independent read-only review
+  found no actionable issue.
+- GPU fixture: all 21 worlds produce different nonblack pixels under two audio-driven
+  palettes at the same scene time; repeat-time pixels match; calm ignores time/audio in all
+  21; GL errors zero. Actual shader check preserves black, 64-gray and white exactly while
+  rotating red to cyan. Visually compared Neon Weave palettes and inspected Event Horizon.
+- Isolated Full HD fixture sampled ~60 FPS for Amber Forest, Stellar Drift, Neon Weave and
+  Event Horizon (120 measured frames each, none >25 ms). Actual built Neon Weave fullscreen
+  sampled ~59.97 FPS at a 1920x1080 buffer, none >25 ms. Local measurements only.
+- Built app Pause produced zero drawElements calls across 60 RAF frames after active draws
+  were observed; 720p resize preserved Pause. Reduced motion gave one identical nonblack
+  center-pixel hash across 60 frames with Auto off. No shader/console warnings or errors.
+- Temporary fixture renderer disposed and test tabs closed; temporary GPU hooks, media and
+  viewport overrides cleared. Main localhost:8000 tab left running Neon Weave, Auto off,
+  1080p. Physical microphone and TV remain untested.
+- On 2026-12-09 the user authorized committing and pushing this color-theme change to main.
+  Verify the matching Pages Actions run and live assets before reporting deployment success.

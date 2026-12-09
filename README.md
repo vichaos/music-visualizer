@@ -72,6 +72,9 @@ Project site: https://vichaos.github.io/music-visualizer/
 - **Auto scenes**: each world stays for 20–30 seconds, then waits up to 3 seconds
   for a bass onset. Strong onsets cut directly; other transitions fade for 0.55 seconds.
 - **Sensitivity**: adjust the strength of the signal driving the visuals.
+- **Automatic colors**: themes follow bass/mid/treble balance and volume, with
+  new variations every 12–16 seconds and smooth color fades. The added theme
+  holds during silence; Pause freezes it and reduced motion keeps the original palette.
 - **Enable microphone**: use live sound instead of the demo signal.
 
 For a Full HD TV connected to this computer, set its display output to 1920×1080,
