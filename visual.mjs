@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SunRaysShader } from './sun-rays.mjs';
+import { BilateralShader } from './bilateral.mjs';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { glowTexture } from './world-common.mjs';
@@ -23,6 +24,12 @@ import { createHelix } from './helix.mjs';
 import { createCircuit } from './circuit.mjs';
 import { createHalo } from './halo.mjs';
 import { createSanctuary } from './sanctuary.mjs';
+import { createVault } from './vault.mjs';
+import { createReef } from './reef.mjs';
+import { createMirror } from './mirror.mjs';
+import { createWeave } from './weave.mjs';
+import { createSonic } from './sonic.mjs';
+import { createEclipse } from './eclipse.mjs';
 
 export const scenes = [
   { name: 'Amber Forest', accent: '#f1cf8b', bloom: .48, exposure: 1.12 },
@@ -39,7 +46,13 @@ export const scenes = [
   { name: 'Helix Bloom', accent: '#edb397', bloom: .7, exposure: 1.05 },
   { name: 'Circuit Tide', accent: '#8ce2dd', bloom: .6, exposure: 1.0 },
   { name: 'Orbital Halo', accent: '#a4e4e3', bloom: .45, exposure: 1.0 },
-  { name: 'Prism Sanctuary', accent: '#c6c2f5', bloom: .45, exposure: 1.05 }
+  { name: 'Prism Sanctuary', accent: '#c6c2f5', bloom: .45, exposure: 1.05 },
+  { name: 'Kaleido Vault', accent: '#95dfff', bloom: .5, exposure: 1.0 },
+  { name: 'Ion Reef', accent: '#c3dfff', bloom: .65, exposure: 1.0 },
+  { name: 'Mirror Engine', accent: '#c3d5ee', bloom: .45, exposure: 1.0 },
+  { name: 'Neon Weave', accent: '#f19aca', bloom: .4, exposure: 1.0 },
+  { name: 'Sonic Orbit', accent: '#d5b7f5', bloom: .6, exposure: 1.05 },
+  { name: 'Event Horizon', accent: '#e9b280', bloom: .2, exposure: 1.0 }
 ];
 
 export function createVisualizer(canvas) {
@@ -72,7 +85,13 @@ export function createVisualizer(canvas) {
     createHelix(texture, environment.texture),
     createCircuit(texture, environment.texture),
     createHalo(texture, environment.texture),
-    createSanctuary(texture, environment.texture)
+    createSanctuary(texture, environment.texture),
+    createVault(texture, environment.texture),
+    createReef(texture, environment.texture),
+    createMirror(texture, environment.texture),
+    createWeave(texture, environment.texture),
+    createSonic(texture, environment.texture),
+    createEclipse(texture, environment.texture)
   ];
   // Canvas antialiasing does not affect the offscreen scene used by postprocessing.
   // Keep HDR highlights and multisample that scene before bloom and tone mapping.
@@ -87,6 +106,8 @@ export function createVisualizer(canvas) {
   composer.addPass(renderPass);
   const rays = new ShaderPass(SunRaysShader);
   composer.addPass(rays);
+  const bilateral = new ShaderPass(BilateralShader);
+  composer.addPass(bilateral);
   composer.addPass(bloom);
   const projectedSun = new THREE.Vector3();
   composer.addPass(new OutputPass());
@@ -118,6 +139,7 @@ export function createVisualizer(canvas) {
     world.update(calm ? 8 : time, activity, camera, calm, renderHeight / height);
     camera.updateProjectionMatrix();
     renderPass.scene = world.scene;
+    bilateral.enabled = Boolean(world.mirror);
     rays.enabled = Boolean(world.raySource);
     if (rays.enabled) {
       camera.updateMatrixWorld();

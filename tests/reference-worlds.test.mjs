@@ -6,7 +6,9 @@ const quiet = { bass: 0, mid: 0, treble: 0, level: 0, impact: 0 };
 const loud = { bass: 1, mid: 1, treble: 1, level: 1, impact: 1 };
 const entries = [
   ['auric', 'createAuric'], ['lattice', 'createLattice'], ['helix', 'createHelix'],
-  ['circuit', 'createCircuit'], ['halo', 'createHalo'], ['sanctuary', 'createSanctuary']
+  ['circuit', 'createCircuit'], ['halo', 'createHalo'], ['sanctuary', 'createSanctuary'],
+  ['vault', 'createVault'], ['reef', 'createReef'], ['mirror', 'createMirror'], ['weave', 'createWeave'],
+  ['sonic', 'createSonic'], ['eclipse', 'createEclipse']
 ];
 function snapshot(world, camera) {
   world.scene.updateMatrixWorld(true);

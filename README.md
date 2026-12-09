@@ -1,6 +1,13 @@
 # VIE VISUALIZER
 
-An audio-reactive 3D visualizer with 15 worlds, microphone input and a demo mode.
+An audio-reactive 3D visualizer with 21 worlds, microphone input and a demo mode.
+
+New worlds include Kaleido Vault's honeycomb passage, Ion Reef's luminous crystal
+landscape, Mirror Engine's chrome chamber, Neon Weave's layered tubes, and the
+iTunes-inspired Sonic Orbit with comet trails, dark spheres and luminous halos.
+Event Horizon adds a cinematic black hole, glowing accretion disk, bent light and
+an expanding supernova shell. Its lensing and stellar evolution are artistic
+approximations designed for real-time rendering.
 
 ## Docker
 
@@ -77,4 +84,4 @@ views, and retain HDR, bloom and up to 4× multisample anti-aliasing where suppo
 Non-16:9 views use the same pixel budget rather than stretching the picture.
 Performance depends on the computer and browser doing the rendering.
 
-Inspired by APEXvj; the procedural scenes and implementation are original.
+Inspired by APEXvj and iTunes visualizers; the procedural scenes and implementation are original.

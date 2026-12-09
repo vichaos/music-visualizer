@@ -1,6 +1,6 @@
 # VIE VISUALIZER — continuity and working instructions
 
-Updated: 2026-12-05 (Asia/Bangkok). Read this file when resuming after context compaction.
+Updated: 2026-12-09 (Asia/Bangkok). Read this file when resuming after context compaction.
 The user's latest direct instructions always take precedence over this handoff.
 
 ## User intent
@@ -50,7 +50,7 @@ The user's latest direct instructions always take precedence over this handoff.
 - particle-motion.mjs: stateful head/trail/dust simulation; npm test runs five particle checks plus six world checks.
 - sun-rays.mjs: emitter-masked screen-space light shafts, enabled for worlds with raySource.
 - index.html / style.css: controls, responsive layout, fullscreen fallback.
-- Key bindings support 1–9, ArrowLeft/ArrowRight (all 15 worlds), F, Space, Escape.
+- Key bindings support 1–9, ArrowLeft/ArrowRight (all 21 worlds), F, Space, Escape.
 - Fullscreen fallback is required: IAB may reject the native Fullscreen API.
 - Keep GPU work bounded, reuse geometry/materials, avoid frame-time allocations.
 
@@ -283,3 +283,91 @@ include all 15. This is a completed implementation pass; continue from user feed
 - Final verification after that follow-up: 17/17 tests pass, production build passes (39 modules),
   final production Stellar Drift rendered in both quality modes without shader/console errors and
   sampled ~60 FPS at 1080p fullscreen. Follow-up review found no outstanding issue.
+
+## Introduction / iTunes expansion — 2026-12-09
+- User asked to inspect https://www.youtube.com/watch?v=iI00HcxDn4k and add missing motifs.
+  Inspected “Introduction to new APEXvj”, Simo Santavirta, 50.36 s: approximately 45 frames
+  throughout the timeline, including 7/7.25/7.5 and 47/47.25/47.5 s motion comparisons.
+  Observations and scope are in `docs/references/apex-introduction.md`.
+- While work continued, user also requested iTunes visuals from
+  https://www.youtube.com/watch?v=AFTCr9CIZ0o (linked playlist not otherwise inspected).
+  Inspected “Massive Attack - Paradise Circus (Gui Boratto Remix ) with iTunes visualizer HD”,
+  MrTVed, 487.34 s: 36 timeline frames across 6–482 s and extra 200.25/200.5/201 s comparisons.
+  See `docs/references/itunes-paradise-circus.md`. No BPM/audio synchronization measurement.
+- Added five worlds, preserving all existing 15:
+  - `vault.mjs` / Kaleido Vault: 84 instanced honeycomb rows, enclosing twisting/folding tunnel,
+    inward camera travel, traveling amber/cyan light and radial breathing.
+  - `reef.mjs` / Ion Reef: 4,640 silver facets, 540 flying jewels, angular enclosing walls,
+    large pale core with thick dark seams, blue→magenta/gold palette and low skimming views.
+  - `mirror.mjs` / Mirror Engine: four deep chrome/black mechanical gates with opening claw-like
+    blades, broad near-camera plates, angular chamber and white/blue highlights.
+  - `weave.mjs` / Neon Weave: 64 instanced woven tubes across 16 layers, independent traveling
+    pink bands, cyan→ivory palette and movement along a symmetric corridor.
+  - `sonic.mjs` / Sonic Orbit: 200 comet trails ×48 samples, matching tips, two dark flecked
+    spheres, three independently orbiting white orbs with noisy halos, 900 background stars.
+    Tails evaluate the shared analytic head path at older times; no stateful emission buffer.
+    Both custom point shaders use the actual buffer/CSS scale. Space alternates dense/sparse.
+- `bilateral.mjs`: inexpensive horizontal folding ShaderPass after rays and before bloom,
+  enabled only for Mirror Engine via world.mirror. Covered by existing composer pass disposal.
+- Root refined vault/reef/weave lighting after screenshot review to preserve color/detail,
+  and reduced Sonic orb bloom while making orb geometry larger/rounder with subtle halo rings.
+- All are original procedural interpretations, not the original APEXvj/Apple engines/assets.
+
+### Verified before the subsequent Event Horizon request
+- Fresh `npm test`: 22/22. `npm run build -- --base=./`: 45 modules, success. Diff check clean.
+- All five scenes visually inspected at multiple times; built production app rendered all five
+  and all 20 previews without shader or console warnings/errors.
+- GPU pixel checks: quiet vs loud differ in all five; returning to time 8 restores identical
+  pixels; calm=true ignores changing time and signal. Nonblack pixels and GL error 0 verified.
+- In the isolated renderer fixture, all five sampled ~59.99–60.02 FPS at 1920×1080 CSS/DPR 2,
+  actual buffer 1920×1080; all five ~60 FPS with actual 1280×720 buffer. 120-frame samples,
+  after warmup, no >25 ms frames. This is local evidence, not a universal guarantee.
+- Actual production Sonic Orbit fullscreen measured ~57–58 FPS at 1080p (4–6 >25 ms frames
+  per 120-frame sample), and ~60 FPS at 720p (zero >25 ms). Keep this distinction in reports.
+- App pause: zero draws across 60 RAF frames; active Sonic produced 1,620 draws across 60.
+  Quality changes preserved Pause. Reduced motion disabled Auto and produced one identical,
+  nonblack central 64×64 pixel hash across 60 frames.
+- Arrow wrap 20→1→20 verified. Auto advanced Sonic Orbit→Crystal Rift under a temporary
+  accelerated clock. Independent review confirms every index 0–19 once and holds 20–30 s;
+  the existing +3 s onset wait and .55 s fade remain unchanged.
+- Mobile 390×844: width/scrollWidth 390, canvas CSS width 364, 20 presets, quality controls fit.
+- Temporary clocks/draw hooks cleared by reload, media/viewport overrides cleared, temporary
+  fixture renderer disposed and test tabs closed. Physical mic and TV remain untested.
+- Independent read-only review found no actionable issue. No new commit/push/deployment yet.
+
+## Event Horizon — completed 2026-12-09
+- User additionally requested an original, especially spectacular space/black hole/supernova
+  world. This is a continuation, not a replacement for the five completed additions above.
+- Design: `docs/references/event-horizon.md`. `eclipse.mjs` / createEclipse is world 21,
+  integrated into presets, arrows, Auto, count and README; 30-second hold before onset wait.
+- One HDR fullscreen shader/quad computes analytic disk-ray intersections, black-hole shadow,
+  a photon ring, a secondary image of the far disk, procedural nebula/starfield, and a separate
+  companion-star eruption with an expanding filament shell, irregular shockwave and ejecta.
+  No raymarch or new texture/render-target resources. Geometry/material use existing disposal.
+- Camera approaches/orbits at a low angle. Bass affects disk turbulence, mids gas brightness,
+  treble star shimmer, impact local eruption brightness. Same-time/calm behavior is deterministic.
+- Root refined contrast after screenshots: enlarged horizon, lower camera, reduced disk emission
+  and bloom (.2), irregular gas clumps and radial ejecta. Angular noise is periodic; final review
+  caught a noninteger multiplier in the lensed arc, fixed from 1.7 to 2 to remove the seam.
+- Lensing and stellar evolution are artistic approximations, not scientific simulations.
+- Final `npm test`: 23/23; `npm run build -- --base=./`: success, 46 modules; diff check clean.
+- Inspected t8/16/24/40; actual shaders compile without errors. GPU quiet/loud pixels differ,
+  time-8 restoration and calm ignoring time/audio both match exactly, GL errors zero.
+- Initial ~30 FPS was traced to another dev tab reloading after source edits and rendering
+  Luminous Lattice concurrently (`document.hidden=false`, Pause=false). Closing it restored
+  ~60 FPS at 1080p without a performance code change. Beware HMR restarting paused test tabs.
+- Final isolated fixture: ~60.01 FPS at 1920×1080 and ~60.02 at 1280×720, both under a
+  1920×1080 CSS / DPR 2 viewport, 120 measured frames after warmup, zero >25 ms frames.
+- Actual production app fullscreen Event Horizon sampled ~56.27 FPS at 1080p (8 >25 ms
+  frames/120), ~60 FPS at 720p (zero >25 ms). Preserve the distinction from fixture timings;
+  do not promise universal 60 FPS or physical-TV performance.
+- Final built app: 21→1→21 arrow wrap, mobile 390px width without overflow and all 21 presets,
+  reduced-motion Auto=false and one identical nonblack central pixel hash across 60 frames,
+  no console/shader warnings/errors. Existing pause verification above still applies.
+- Independent review found no outstanding issue after the angular seam fix. Temporary test tabs,
+  GPU fixture, clocks and media/viewport emulation cleaned up. Physical microphone/TV untested.
+- Final Auto order: [0,9,15,10,3,16,11,2,19,20,7,12,17,5,18,13,4,6,14,8,1].
+  All 21 hold lengths remain 20–30 seconds; existing +3-second wait / .55-second fades retained.
+- Implementation was completed against base d7733c6. On 2026-12-09 the user explicitly
+  authorized committing and pushing this full 21-world expansion to GitHub, targeting main.
+  Verify the matching Pages Actions run and live site before claiming deployment success.
